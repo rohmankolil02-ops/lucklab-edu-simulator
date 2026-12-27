@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LUCK LAB — Mahjong Puzzle</title>
+<style>
+:root{--gold:#f5cf69;--gold2:#9d6423;--green:#17683a;--deep:#10251b;--ink:#301c12}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 50% 0%,#355c49,#10151b 65%);color:#fff;font-family:Arial,sans-serif}
+.wrap{width:min(100%,480px);margin:auto;padding:10px 12px 28px}
+.notice{font-size:11px;line-height:1.4;text-align:center;color:#ffe9b6;background:#402f17;border:1px solid #a77c35;border-radius:8px;padding:8px;margin-bottom:9px}
+header{border:3px ridge #e9bd59;border-radius:12px;background:linear-gradient(#a94426,#672116);text-align:center;padding:10px;box-shadow:0 4px 0 #40170f}
+.brand{font-size:25px;font-weight:1000;letter-spacing:2px;color:#ffe17b;text-shadow:2px 3px #69200d}
+.sub{font-size:9px;letter-spacing:2px;color:#ffe8bd;margin-top:3px}
+.toprow{display:flex;justify-content:space-between;align-items:center;margin:10px 1px;font-size:12px;color:#ffe5ac}
+.pill{background:#39261b;border:1px solid #a77a3c;border-radius:20px;padding:7px 10px}
+.meter{height:8px;background:#352b20;border:1px solid #a77a3c;border-radius:20px;overflow:hidden;margin:7px 0 10px}
+.meter>div{height:100%;width:0;background:linear-gradient(90deg,#f5b83c,#fff2a0);transition:width .2s}
+.board-frame{padding:9px;border:4px ridge #d6a84b;border-radius:13px;background:linear-gradient(135deg,#287b47,#0b4729);box-shadow:inset 0 0 22px #031b0c,0 8px 20px #0008}
+.board{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.tile{aspect-ratio:1/1.13;min-width:0;border-radius:7px;border:2px solid #a99a73;background:linear-gradient(145deg,#fff9e8,#d9c9a0);box-shadow:0 3px 0 #716348,inset 0 0 5px #fff;display:grid;place-items:center;font-size:clamp(25px,7vw,36px);color:#a52d26;text-shadow:0 1px #fff;cursor:pointer;user-select:none;transition:transform .12s,filter .12s}
+.tile:active{transform:scale(.94)}
+.tile.selected{outline:3px solid #fff2a0;filter:brightness(1.15);transform:translateY(-3px)}
+.tile.special{background:linear-gradient(145deg,#fff5a8,#e8ad36);border-color:#fff0a0;color:#7d4210;box-shadow:0 0 12px #ffd84b,0 3px 0 #8d5b1d}
+.tile.clearing{animation:clear .32s ease forwards}
+@keyframes clear{to{transform:scale(.1) rotate(18deg);opacity:0;filter:brightness(2)}}
+.action{margin:10px 0;background:linear-gradient(#f4d16d,#a85e1c);border:2px solid #ffe8a0;border-radius:9px;padding:10px;text-align:center;color:#fff8d8;font-weight:1000;text-shadow:1px 2px #6b310f}
+.controls{display:flex;gap:8px;justify-content:center;align-items:center}
+button{border:0;border-radius:8px;padding:11px 14px;font-weight:900;background:linear-gradient(#ffe28b,#d79a32);color:#35210b;cursor:pointer}
+button.secondary{background:#334b3e;color:#fff;border:1px solid #73947c}
+button:disabled{opacity:.5}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+.stat{background:#2b211d;border:1px solid #8f6537;border-radius:8px;text-align:center;padding:8px;font-size:11px;color:#e5d1ae}
+.stat b{display:block;color:#ffe08a;font-size:18px;margin-top:4px}
+.panel{margin-top:13px;background:#1d2930;border:1px solid #687b72;border-radius:11px;padding:13px}
+.panel h2{font-size:16px;margin:0 0 7px}
+.muted{font-size:11px;line-height:1.5;color:#c1d0c8}
+input{width:100%;accent-color:#f2c45b;margin:12px 0}
+.status{font-size:11px;color:#a8e1b8;margin-top:8px}
+.legend{display:flex;justify-content:center;gap:13px;flex-wrap:wrap;font-size:10px;color:#e4d6b9;margin:9px 0}
+.dot{display:inline-block;width:10px;height:10px;border-radius:3px;vertical-align:middle;margin-right:4px;background:#f2dfb8}
+.dot.gold{background:#edbb43}
+</style>
+</head>
+<body>
+<main class="wrap">
+<div class="notice">PUZZLE EDUKASI — BUKAN JUDI. Tidak ada taruhan, saldo uang, deposit, penarikan, putaran berhadiah, atau hadiah uang.</div>
+<header><div class="brand">LUCK LAB</div><div class="sub">MAHJONG TILE PUZZLE LAB</div></header>
+<div class="toprow"><span class="pill">MODE PUZZLE</span><span class="pill">Target: 3 ubin sama</span></div>
+<div class="stats">
+ <div class="stat">SKOR<b id="score">0</b></div>
+ <div class="stat">LANGKAH<b id="moves">0</b></div>
+ <div class="stat">KOMBO<b id="combo">0</b></div>
+</div>
+<div class="meter"><div id="progress"></div></div>
+<div class="board-frame"><div class="board" id="board"></div></div>
+<div class="legend"><span><i class="dot"></i>Ubin biasa</span><span><i class="dot gold"></i>Ubin bonus skor</span></div>
+<div class="action" id="message">Pilih dua ubin bersebelahan untuk menukarnya.</div>
+<div class="controls">
+ <button id="newGame">ACAK ULANG PUZZLE</button>
+ <button class="secondary" id="hint">PETUNJUK</button>
+</div>
+<section class="panel">
+<h2>Eksperimen probabilitas terbuka</h2>
+<p class="muted">Atur frekuensi kemunculan ubin bonus skor. Angka ini ditampilkan kepada semua pemain dan hanya mengubah komposisi puzzle, bukan peluang menang atau hadiah.</p>
+<label class="muted">Frekuensi ubin bonus: <b id="chanceLabel">12%</b></label>
+<input id="chance" type="range" min="0" max="40" value="12">
+<div class="muted">Pengaturan saat ini: <b id="publicSetting">12%</b></div>
+<button id="apply">TERAPKAN PENGATURAN</button>
+<div class="status" id="status">Pengaturan berlaku untuk sesi puzzle di perangkat ini.</div>
+</section>
+<p class="muted" style="text-align:center;margin-top:12px">Tujuan eksperimen: amati bagaimana perubahan komposisi ubin memengaruhi pola puzzle. Hasil setiap sesi dapat berbeda.</p>
+</main>
+<script>
+const symbols=["🀄","🀅","🀆","🀇","🀈","🀉","🀊","🀋","🀌","🀍"];
+let cells=[],selected=-1,score=0,moves=0,combo=0,bonusChance=12,locked=false;
+const board=document.getElementById("board");
+const $=id=>document.getElementById(id);
+function makeCell(){return {s:symbols[Math.floor(Math.random()*symbols.length)],bonus:Math.random()*100<bonusChance};}
+function start(){
+ score=0;moves=0;combo=0;selected=-1;locked=false;
+ cells=Array.from({length:20},makeCell);
+ // Avoid starting with immediate horizontal triples.
+ for(let r=0;r<4;r++)for(let c=0;c<5;c++){
+  let i=r*5+c;
+  if(c>=2&&cells[i].s===cells[i-1].s&&cells[i].s===cells[i-2].s)cells[i]=makeCell();
+ }
+ render();update();$("message").textContent="Pilih dua ubin yang bersebelahan untuk menukarnya.";
+}
+function render(){
+ board.innerHTML="";
+ cells.forEach((cell,i)=>{
+  const b=document.createElement("button");
+  b.className="tile"+(cell.bonus?" special":"")+(selected===i?" selected":"");
+  b.textContent=cell.s;b.setAttribute("aria-label","Ubin "+(i+1));
+  b.onclick=()=>tap(i);board.appendChild(b);
+ });
+}
+function update(){
+ $("score").textContent=score;$("moves").textContent=moves;$("combo").textContent=combo;
+ $("progress").style.width=Math.min(100,score/5)+"%";
+}
+function neighbors(a,b){return Math.abs(a-b)===5||(Math.floor(a/5)===Math.floor(b/5)&&Math.abs(a-b)===1);}
+function tap(i){
+ if(locked)return;
+ if(selected<0){selected=i;render();return;}
+ if(selected===i){selected=-1;render();return;}
+ if(!neighbors(selected,i)){selected=i;render();return;}
+ const a=selected,b=i;selected=-1;
+ [cells[a],cells[b]]=[cells[b],cells[a]];
+ moves++;
+ const matches=findMatches();
+ if(!matches.length){
+  [cells[a],cells[b]]=[cells[b],cells[a]];
+  $("message").textContent="Belum membentuk tiga ubin sama. Coba pertukaran lain.";
+  render();update();return;
+ }
+ resolve(matches,0);
+}
+function findMatches(){
+ const found=new Set();
+ for(let r=0;r<4;r++)for(let c=0;c<5;c++){
+  const i=r*5+c,s=cells[i].s;
+  if(c<=2&&cells[i+1].s===s&&cells[i+2].s===s){found.add(i);found.add(i+1);found.add(i+2);}
+  if(r<=1&&cells[i+5].s===s&&cells[i+10].s===s){found.add(i);found.add(i+5);found.add(i+10);}
+ }
+ return [...found];
+}
+async function resolve(matches,depth){
+ if(!matches.length){locked=false;render();update();return;}
+ locked=true;combo=depth+1;
+ const buttons=[...board.children];
+ matches.forEach(i=>buttons[i]?.classList.add("clearing"));
+ await new Promise(r=>setTimeout(r,300));
+ let earned=0;
+ matches.forEach(i=>{earned+=cells[i].bonus?30:10;cells[i]=null;});
+ score+=earned*(depth+1);
+ for(let c=0;c<5;c++){
+  const stack=[];
+  for(let r=3;r>=0;r--){const v=cells[r*5+c];if(v)stack.push(v);}
+  while(stack.length<4)stack.push(makeCell());
+  for(let r=3;r>=0;r--)cells[r*5+c]=stack[3-r];
+ }
+ $("message").textContent=depth?"Ubin jatuh lagi! Kombo puzzle berlanjut.":"Kombinasi ditemukan! Ubin baru jatuh.";
+ render();update();
+ await new Promise(r=>setTimeout(r,180));
+ const next=findMatches();
+ if(next.length&&depth<5){await resolve(next,depth+1);return;}
+ locked=false;render();update();
+}
+$("newGame").onclick=start;
+$("hint").onclick=()=>{
+ for(let i=0;i<20;i++)for(let j=i+1;j<20;j++){
+  if(neighbors(i,j)){[cells[i],cells[j]]=[cells[j],cells[i]];const m=findMatches();[cells[i],cells[j]]=[cells[j],cells[i]];
+   if(m.length){$("message").textContent="Petunjuk: coba pilih ubin nomor "+(i+1)+" dan "+(j+1)+".";return;}
+  }
+ }
+ $("message").textContent="Tidak ada langkah cocok. Acak ulang puzzle.";
+};
+$("chance").addEventListener("input",e=>$("chanceLabel").textContent=e.target.value+"%");
+$("apply").onclick=()=>{
+ bonusChance=Number($("chance").value);
+ $("publicSetting").textContent=bonusChance+"%";
+ $("status").textContent="Pengaturan eksperimen diterapkan secara terbuka pada puzzle baru.";
+ start();
+};
+start();
+</script>
+</body>
+</html>
